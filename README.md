@@ -1,6 +1,6 @@
 <div align="center">
 
-# Blender Script Studio
+# 3DPython
 
 **Чат-бот для генерации самодостаточных Python-скриптов 3D-моделей в Blender**
 
