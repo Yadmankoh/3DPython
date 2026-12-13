@@ -163,7 +163,7 @@ blender --python blender_model_script.py
     <td align="center" width="33%">
       <img src="./assets/ref-3.png" alt="Референс 3" width="100%" />
       <br />
-      <sub><b>Референс 3</b> — Манипулятор</sub>
+      <sub><b>Референс 3</b> — Купол дрона</sub>
     </td>
   </tr>
 </table>
