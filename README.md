@@ -9,12 +9,11 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.3-0F172A?style=for-the-badge&logo=tailwind-css&logoColor=38BDF8)](https://tailwindcss.com/)
+[![Boosty](https://img.shields.io/badge/Boosty-Поддержать_автора-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/yadmankoh)
 
 Опишите 3D-сцену, механизм или промышленный объект простым текстом — приложение в потоковом режиме создаст готовый к запуску `.py`-скрипт с процедурной геометрией `bmesh`, PBR-материалами, студийным светом, камерой и анимацией.
 
 </div>
-
-[![Boosty](https://img.shields.io/badge/Boosty-Поддержать_автора-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/yadmankoh)
 
 ---
 
@@ -194,6 +193,20 @@ blender --python blender_model_script.py
 <summary><b>Формат запроса и ответа</b></summary>
 
 **Запрос (`application/json`):**
+
+## Поддержать проект
+
+<div align="center">
+
+Если проект оказался полезным и помог ускорить работу в Blender — вы можете поддержать автора на **Boosty**:
+
+<a href="https://boosty.to/yadmankoh">
+  <img src="https://img.shields.io/badge/Поддержать_на-Boosty-F15F2C?style=for-the-badge&logo=boosty&logoColor=white" alt="Поддержать на Boosty" />
+</a>
+
+[`boosty.to/yadmankoh`](https://boosty.to/yadmankoh)
+
+</div>
 
 ```json
 {
