@@ -53,8 +53,8 @@ blender-python-chatbot/
 
 ### 1. Требования
 
-- **Node.js** версии `20+`
-- **Blender** версии `3.6 LTS`, `4.x` или `5.0+` (для запуска сгенерированных скриптов)
+- **Node.js** версии `20+` — [скачать с официального сайта](https://nodejs.org/en/download)
+- **Blender** версии `3.6 LTS`, `4.x` или `5.0+` (для запуска сгенерированных скриптов) — [скачать с blender.org](https://www.blender.org/download/)
 - Ключ **`GEMINI_API_KEY`**
 
 #### Как получить `GEMINI_API_KEY` 
