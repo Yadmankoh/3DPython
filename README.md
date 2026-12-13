@@ -14,6 +14,8 @@
 
 </div>
 
+[![Boosty](https://img.shields.io/badge/Boosty-Поддержать_автора-F15F2C?style=for-the-badge&logo=boosty&logoColor=white)](https://boosty.to/yadmankoh)
+
 ---
 
 ## Галерея референсов
