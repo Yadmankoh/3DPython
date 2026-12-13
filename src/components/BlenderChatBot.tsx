@@ -5,11 +5,14 @@ import {
   Copy,
   Download,
   FolderArchive,
+  History,
   ImagePlus,
+  MessageSquare,
   Plus,
   Send,
   Square,
   Terminal,
+  Trash2,
   X,
 } from 'lucide-react';
 
@@ -27,6 +30,14 @@ interface ChatMessage {
   text: string;
   images?: ChatImageAttachment[];
   error?: string;
+}
+
+interface ChatSession {
+  id: string;
+  title: string;
+  updatedAt: number;
+  messages: ChatMessage[];
+  selectedScriptMessageId: string | null;
 }
 
 interface ExtractedScript {
@@ -161,17 +172,157 @@ async function prepareImageAttachment(file: File): Promise<ChatImageAttachment> 
   };
 }
 
+const SESSIONS_STORAGE_KEY = 'blender_chatbot_sessions_v1';
+const ACTIVE_SESSION_KEY = 'blender_chatbot_active_session_v1';
+const MAX_STORED_SESSIONS = 30;
+
+function createSessionId(): string {
+  return `chat-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function deriveSessionTitle(msgs: ChatMessage[]): string {
+  const firstUser = msgs.find((m) => m.role === 'user');
+  if (!firstUser) return 'Новый диалог';
+  const clean = firstUser.text.replace(/\s+/g, ' ').trim();
+  if (clean.length > 0) {
+    return clean.length > 48 ? `${clean.slice(0, 48)}…` : clean;
+  }
+  if (firstUser.images && firstUser.images.length > 0) {
+    return `Модель по фото (${firstUser.images.length} шт.)`;
+  }
+  return 'Новый диалог';
+}
+
+function formatSessionTime(ts: number): string {
+  const date = new Date(ts);
+  const now = new Date();
+  const isSameDay =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+  if (isSameDay) {
+    return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  }
+  return date.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short' });
+}
+
+function hydrateSession(raw: ChatSession): ChatSession {
+  return {
+    ...raw,
+    messages: Array.isArray(raw.messages)
+      ? raw.messages.map((m) => ({
+          ...m,
+          images: Array.isArray(m.images)
+            ? m.images.map((img) => ({
+                ...img,
+                previewUrl:
+                  img.previewUrl ||
+                  (img.data ? `data:${img.mimeType};base64,${img.data}` : ''),
+              }))
+            : undefined,
+        }))
+      : [],
+  };
+}
+
+function loadStoredSessions(): ChatSession[] {
+  try {
+    const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((s) => s && typeof s.id === 'string' && Array.isArray(s.messages))
+      .map((s) => hydrateSession(s as ChatSession))
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, MAX_STORED_SESSIONS);
+  } catch {
+    return [];
+  }
+}
+
+function saveStoredSessions(sessions: ChatSession[]): void {
+  const compact = sessions.slice(0, MAX_STORED_SESSIONS).map((s) => ({
+    ...s,
+    messages: s.messages.map((m) => ({
+      ...m,
+      images: m.images?.map(({ id, name, mimeType, data }) => ({
+        id,
+        name,
+        mimeType,
+        data,
+        previewUrl: '',
+      })),
+    })),
+  }));
+
+  try {
+    localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(compact));
+  } catch {
+    try {
+      const stripped = compact.map((s, idx) =>
+        idx >= 2
+          ? {
+              ...s,
+              messages: s.messages.map((m) => ({ ...m, images: undefined })),
+            }
+          : s
+      );
+      localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(stripped));
+    } catch {
+      try {
+        const textOnly = compact.slice(0, 15).map((s) => ({
+          ...s,
+          messages: s.messages.map((m) => ({ ...m, images: undefined })),
+        }));
+        localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(textOnly));
+      } catch {
+        // Ignore if storage is completely unavailable
+      }
+    }
+  }
+}
+
 export function BlenderChatBot({
   showRepoDownload = false,
   theme = 'dark',
 }: BlenderChatBotProps) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [sessions, setSessions] = useState<ChatSession[]>(() => loadStoredSessions());
+  const [activeSessionId, setActiveSessionId] = useState<string>(() => {
+    try {
+      const savedId = localStorage.getItem(ACTIVE_SESSION_KEY);
+      const existing = loadStoredSessions();
+      if (savedId && existing.some((s) => s.id === savedId)) {
+        return savedId;
+      }
+      if (existing.length > 0) {
+        return existing[0].id;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return createSessionId();
+  });
+
+  const initialActiveSession = useMemo(() => {
+    return sessions.find((s) => s.id === activeSessionId) ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    () => initialActiveSession?.messages ?? []
+  );
+  const [selectedScriptMessageId, setSelectedScriptMessageId] = useState<string | null>(
+    () => initialActiveSession?.selectedScriptMessageId ?? null
+  );
+  const [historyOpen, setHistoryOpen] = useState<boolean>(
+    () => loadStoredSessions().length > 0
+  );
   const [input, setInput] = useState('');
   const [pendingImages, setPendingImages] = useState<ChatImageAttachment[]>([]);
   const [isDraggingImages, setIsDraggingImages] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
-  const [selectedScriptMessageId, setSelectedScriptMessageId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -210,6 +361,45 @@ export function BlenderChatBot({
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, isStreaming]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACTIVE_SESSION_KEY, activeSessionId);
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeSessionId]);
+
+  useEffect(() => {
+    if (messages.length === 0) return;
+
+    setSessions((prev) => {
+      const existing = prev.find((s) => s.id === activeSessionId);
+      const lastExisting = existing?.messages[existing.messages.length - 1];
+      const lastCurrent = messages[messages.length - 1];
+      const contentChanged =
+        !existing ||
+        existing.messages.length !== messages.length ||
+        lastExisting?.text !== lastCurrent?.text ||
+        lastExisting?.error !== lastCurrent?.error;
+
+      const nextSession: ChatSession = {
+        id: activeSessionId,
+        title: deriveSessionTitle(messages),
+        updatedAt: contentChanged ? Date.now() : existing.updatedAt,
+        messages,
+        selectedScriptMessageId,
+      };
+
+      const filtered = prev.filter((s) => s.id !== activeSessionId);
+      const nextList = [nextSession, ...filtered]
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .slice(0, MAX_STORED_SESSIONS);
+
+      saveStoredSessions(nextList);
+      return nextList;
+    });
+  }, [messages, selectedScriptMessageId, activeSessionId]);
+
   const handleStop = () => {
     abortRef.current?.abort();
     abortRef.current = null;
@@ -218,6 +408,48 @@ export function BlenderChatBot({
 
   const handleReset = () => {
     handleStop();
+    setActiveSessionId(createSessionId());
+    setMessages([]);
+    setSelectedScriptMessageId(null);
+    setInput('');
+    setPendingImages([]);
+    setImageError(null);
+  };
+
+  const handleSelectSession = (session: ChatSession) => {
+    if (session.id === activeSessionId) return;
+    handleStop();
+    setActiveSessionId(session.id);
+    setMessages(session.messages);
+    setSelectedScriptMessageId(session.selectedScriptMessageId);
+    setInput('');
+    setPendingImages([]);
+    setImageError(null);
+  };
+
+  const handleDeleteSession = (sessionId: string) => {
+    setSessions((prev) => {
+      const next = prev.filter((s) => s.id !== sessionId);
+      saveStoredSessions(next);
+      return next;
+    });
+
+    if (sessionId === activeSessionId) {
+      handleStop();
+      setActiveSessionId(createSessionId());
+      setMessages([]);
+      setSelectedScriptMessageId(null);
+      setInput('');
+      setPendingImages([]);
+      setImageError(null);
+    }
+  };
+
+  const handleClearHistory = () => {
+    handleStop();
+    setSessions([]);
+    saveStoredSessions([]);
+    setActiveSessionId(createSessionId());
     setMessages([]);
     setSelectedScriptMessageId(null);
     setInput('');
@@ -463,6 +695,23 @@ export function BlenderChatBot({
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setHistoryOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                historyOpen
+                  ? isLight
+                    ? 'border-sky-600 bg-sky-50 text-sky-900'
+                    : 'border-sky-500 bg-sky-950/60 text-sky-100'
+                  : isLight
+                  ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                  : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+              }`}
+            >
+              <History className="w-3.5 h-3.5" />
+              История ({sessions.length})
+            </button>
+
             {messages.length > 0 && (
               <button
                 type="button"
@@ -474,7 +723,7 @@ export function BlenderChatBot({
                 }`}
               >
                 <Plus className="w-3.5 h-3.5" />
-                Новый диалог
+                Новый чат
               </button>
             )}
 
@@ -491,12 +740,122 @@ export function BlenderChatBot({
           </div>
         </div>
 
-        {/* Two-column Split Workbench */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch">
-          {/* Left Column: Conversation */}
-          <section
-            className={`${panelBg} border rounded-xl lg:col-span-5 flex flex-col min-h-[560px] max-h-[calc(100vh-200px)] overflow-hidden`}
-          >
+        {/* Workbench Layout with Optional History Rail */}
+        <div className="flex flex-col lg:flex-row gap-4 flex-1 items-stretch">
+          {historyOpen && (
+            <aside
+              className={`${panelBg} border rounded-xl lg:w-[256px] shrink-0 flex flex-col min-h-[240px] max-h-[360px] lg:max-h-[calc(100vh-200px)] overflow-hidden`}
+            >
+              <div
+                className={`px-3.5 py-3 border-b ${
+                  isLight ? 'border-slate-200' : 'border-slate-800'
+                } flex items-center justify-between gap-2`}
+              >
+                <span className="text-xs font-semibold uppercase tracking-wider">
+                  История чатов
+                </span>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
+                    isLight
+                      ? 'border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  }`}
+                >
+                  <Plus className="w-3 h-3" />
+                  Новый
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
+                {sessions.length === 0 ? (
+                  <div className="px-2 py-6 text-center">
+                    <MessageSquare className={`w-6 h-6 mx-auto mb-2 opacity-40 ${mutedText}`} />
+                    <p className={`text-xs ${mutedText}`}>
+                      Сохранённых диалогов пока нет. Отправьте первый запрос, и чат появится здесь.
+                    </p>
+                  </div>
+                ) : (
+                  sessions.map((session) => {
+                    const isActive = session.id === activeSessionId;
+                    const reqCount = session.messages.filter((m) => m.role === 'user').length;
+                    return (
+                      <div
+                        key={session.id}
+                        className={`group relative rounded-lg border transition-colors ${
+                          isActive
+                            ? isLight
+                              ? 'bg-sky-50 border-sky-600 text-sky-950'
+                              : 'bg-sky-950/60 border-sky-500 text-sky-50'
+                            : isLight
+                            ? 'bg-slate-50/70 border-slate-200 hover:bg-slate-100 text-slate-800'
+                            : 'bg-slate-950/60 border-slate-800 hover:bg-slate-800/70 text-slate-200'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSession(session)}
+                          className="w-full text-left p-2.5 pr-8 cursor-pointer"
+                        >
+                          <p className="text-xs font-medium leading-snug line-clamp-2">
+                            {session.title}
+                          </p>
+                          <div className={`mt-1 flex items-center gap-2 text-[11px] font-mono-tabular ${mutedText}`}>
+                            <span>{formatSessionTime(session.updatedAt)}</span>
+                            <span>·</span>
+                            <span>{reqCount} запр.</span>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteSession(session.id);
+                          }}
+                          title="Удалить чат"
+                          className={`absolute top-2 right-1.5 p-1 rounded opacity-70 lg:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer ${
+                            isLight
+                              ? 'text-slate-400 hover:text-red-600 hover:bg-red-50'
+                              : 'text-slate-500 hover:text-red-400 hover:bg-slate-800'
+                          }`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {sessions.length > 0 && (
+                <div
+                  className={`p-2 border-t ${
+                    isLight ? 'border-slate-200' : 'border-slate-800'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={handleClearHistory}
+                    className={`w-full py-1.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                      isLight
+                        ? 'text-slate-500 hover:text-red-600 hover:bg-red-50'
+                        : 'text-slate-400 hover:text-red-400 hover:bg-slate-800'
+                    }`}
+                  >
+                    Очистить историю
+                  </button>
+                </div>
+              )}
+            </aside>
+          )}
+
+          {/* Two-column Split Workbench */}
+          <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Left Column: Conversation */}
+            <section
+              className={`${panelBg} border rounded-xl lg:col-span-5 flex flex-col min-h-[560px] max-h-[calc(100vh-200px)] overflow-hidden`}
+            >
             <div
               className={`px-4 py-3 border-b ${
                 isLight ? 'border-slate-200' : 'border-slate-800'
@@ -862,6 +1221,7 @@ export function BlenderChatBot({
               )}
             </div>
           </section>
+          </div>
         </div>
       </div>
     </div>
