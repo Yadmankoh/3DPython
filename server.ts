@@ -8,7 +8,7 @@ dotenv.config();
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '20mb' }));
 
 const BLENDER_SYSTEM_INSTRUCTION = `Ты — ведущий технический 3D-инженер и разработчик скриптов для Blender (Python API, bmesh, Cycles & EEVEE).
 Твоя задача: по текстовому описанию пользователя (и при уточняющих правках в диалоге) создавать ПОЛНЫЙ, САМОДОСТАТОЧНЫЙ, готовый к немедленному запуску Python-скрипт для Blender 3.6 LTS / 4.x / 5.0+.
@@ -30,11 +30,49 @@ const BLENDER_SYSTEM_INSTRUCTION = `Ты — ведущий технически
    - Используй реалистичные пропорции (в метрах, ось Z вверх, Y вперед, X вправо), фаски, крепеж и процедурные PBR-материалы (\`ShaderNodeTexNoise\`, \`ShaderNodeTexBrick\`, \`ShaderNodeBump\`).
    - Если объект подвижный или пользователь просит анимацию — добавь иерархию \`Empty\`-пивотов и запеки цикличную анимацию (180 кадров @ 30 FPS).
    - Добавляй студийный пол, 3-точечный свет (\`AREA\`) и камеру \`Presentation_Camera\`, направленную на модель через \`to_track_quat('-Z', 'Y')\`.
-5. Скрипт должен быть полностью рабочим после копирования в Blender -> Scripting -> Run Script (Alt+P).`;
+5. Скрипт должен быть полностью рабочим после копирования в Blender -> Scripting -> Run Script (Alt+P).
+6. Если пользователь прикрепил фото, чертеж или референс — внимательно проанализируй силуэт, пропорции, узлы конструкции, цвета, материалы и освещение с изображения и максимально точно воссоздай модель в скрипте.`;
+
+interface ChatImageInput {
+  mimeType: string;
+  data: string;
+}
 
 interface ChatMessageInput {
   role: 'user' | 'model';
   text: string;
+  images?: ChatImageInput[];
+}
+
+function buildMessageParts(msg: ChatMessageInput) {
+  const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
+  if (Array.isArray(msg.images)) {
+    for (const img of msg.images.slice(0, 4)) {
+      if (
+        img &&
+        typeof img.mimeType === 'string' &&
+        img.mimeType.startsWith('image/') &&
+        typeof img.data === 'string' &&
+        img.data.length > 0
+      ) {
+        parts.push({
+          inlineData: {
+            mimeType: img.mimeType,
+            data: img.data,
+          },
+        });
+      }
+    }
+  }
+  const cleanText = typeof msg.text === 'string' ? msg.text.trim() : '';
+  if (cleanText.length > 0) {
+    parts.push({ text: cleanText });
+  } else if (parts.length > 0) {
+    parts.push({
+      text: 'Воссоздай 3D-модель в Blender максимально детально и реалистично по прикреплённому изображению.',
+    });
+  }
+  return parts;
 }
 
 app.post('/api/blender-chat', async (req, res) => {
@@ -46,16 +84,15 @@ app.post('/api/blender-chat', async (req, res) => {
 
   const body = req.body as { messages?: ChatMessageInput[] };
   const messages = Array.isArray(body?.messages) ? body.messages : [];
-  const validMessages = messages.filter(
-    (m) =>
-      m &&
-      (m.role === 'user' || m.role === 'model') &&
-      typeof m.text === 'string' &&
-      m.text.trim().length > 0
-  );
+  const validMessages = messages.filter((m) => {
+    if (!m || (m.role !== 'user' && m.role !== 'model')) return false;
+    const hasText = typeof m.text === 'string' && m.text.trim().length > 0;
+    const hasImages = Array.isArray(m.images) && m.images.length > 0;
+    return hasText || hasImages;
+  });
 
   if (validMessages.length === 0 || validMessages[validMessages.length - 1].role !== 'user') {
-    res.status(400).json({ error: 'Передайте сообщение пользователя для генерации скрипта.' });
+    res.status(400).json({ error: 'Передайте сообщение или изображение для генерации скрипта.' });
     return;
   }
 
@@ -73,9 +110,9 @@ app.post('/api/blender-chat', async (req, res) => {
 
   const history = validMessages.slice(0, -1).map((m) => ({
     role: m.role,
-    parts: [{ text: m.text }],
+    parts: buildMessageParts(m),
   }));
-  const latestMessage = validMessages[validMessages.length - 1].text;
+  const latestParts = buildMessageParts(validMessages[validMessages.length - 1]);
 
   try {
     const chat = ai.chats.create({
@@ -89,7 +126,7 @@ app.post('/api/blender-chat', async (req, res) => {
       },
     });
 
-    const stream = await chat.sendMessageStream({ message: latestMessage });
+    const stream = await chat.sendMessageStream({ message: latestParts });
     for await (const chunk of stream) {
       if (chunk.text) {
         res.write(`data: ${JSON.stringify({ delta: chunk.text })}\n\n`);

@@ -1,6 +1,6 @@
 <div align="center">
 
-# 3DPython
+# Blender Script Studio
 
 **Чат-бот для генерации самодостаточных Python-скриптов 3D-моделей в Blender**
 
@@ -16,11 +16,38 @@
 
 ---
 
+## Галерея референсов
+
+> Положите свои скриншоты или рендеры из Blender в папку `assets/` с именами `ref-1.png`, `ref-2.png`, `ref-3.png` (или перетащите изображения прямо в редактор `README.md` на GitHub и замените ссылки `src`).
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/ref-1.png" alt="Референс 1" width="100%" />
+      <br />
+      <sub><b>Референс 1</b> — описание модели / сцены</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ref-2.png" alt="Референс 2" width="100%" />
+      <br />
+      <sub><b>Референс 2</b> — материалы и освещение</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ref-3.png" alt="Референс 3" width="100%" />
+      <br />
+      <sub><b>Референс 3</b> — финальный рендер в Blender</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Возможности
 
 | Модуль | Что делает |
 | :--- | :--- |
 | **Многоходовой чат-конструктор** | Позволяет с нуля описать модель, а затем уточнять детали, менять материалы, габариты и анимацию в одном диалоге. |
+| **Загрузка фото и референсов** | Поддерживает отправку изображений (кнопкой, перетаскиванием или через `Ctrl+V`) для воссоздания 3D-модели по фото, чертежу или эскизу. |
 | **Потоковый редактор `.PY`** | Извлекает Python-код прямо во время генерации, показывает число строк и позволяет быстро переключаться между версиями из истории. |
 | **Надёжный `bmesh` & Data API** | Скрипты строятся через `bmesh` и `bpy.data` без хрупких вызовов `bpy.ops.mesh.primitive_*` или `shade_smooth()`, падающих вне контекста 3D Viewport. |
 | **Совместимость с Blender 3.6–5.0+** | Автоматически учитывает изменения в `Principled BSDF` (`Coat Weight` / `Clearcoat`), `Slotted Actions` (Blender 4.4+/5.0) и движках рендера (`CYCLES` / `BLENDER_EEVEE_NEXT` / `BLENDER_EEVEE`). |
@@ -33,6 +60,7 @@
 
 ```text
 blender-python-chatbot/
+├── assets/                          # Ваши референсы и рендеры для README (ref-1..3.png)
 ├── server.ts                        # Express + Vite сервер и SSE API (/api/blender-chat)
 ├── index.html                       # Точка входа HTML и подключение шрифтов
 ├── package.json                     # Зависимости и npm-скрипты
@@ -55,16 +83,7 @@ blender-python-chatbot/
 
 - **Node.js** версии `20+` — [скачать с официального сайта](https://nodejs.org/en/download)
 - **Blender** версии `3.6 LTS`, `4.x` или `5.0+` (для запуска сгенерированных скриптов) — [скачать с blender.org](https://www.blender.org/download/)
-- Ключ **`GEMINI_API_KEY`**
-
-#### Как получить `GEMINI_API_KEY` 
-
-1. Перейдите в консоль ключей Google AI Studio: [`https://aistudio.google.com/apikey`](https://aistudio.google.com/apikey) и войдите в Google-аккаунт.
-2. Нажмите кнопку **«Create API key»** (Создать ключ API).
-3. Выберите существующий проект Google Cloud или нажмите **«Create API key in new project»** для автоматического создания нового проекта.
-4. Скопируйте сгенерированный ключ (начинается с `AIza...`) и вставьте его в `.env` вместо `YOUR_GEMINI_API_KEY`.
-
----
+- Ключ **`GEMINI_API_KEY`** — [получить в Google AI Studio](https://aistudio.google.com/apikey)
 
 ### 2. Установка и настройка
 
@@ -82,6 +101,15 @@ cp .env.example .env
 GEMINI_API_KEY="YOUR_GEMINI_API_KEY"
 PORT=3000
 ```
+
+#### Как получить `GEMINI_API_KEY` (бесплатно за 1 минуту)
+
+1. Перейдите в консоль ключей Google AI Studio: [`https://aistudio.google.com/apikey`](https://aistudio.google.com/apikey) и войдите в Google-аккаунт.
+2. Нажмите кнопку **«Create API key»** (Создать ключ API).
+3. Выберите существующий проект Google Cloud или нажмите **«Create API key in new project»** для автоматического создания нового проекта.
+4. Скопируйте сгенерированный ключ (начинается с `AIza...`) и вставьте его в `.env` вместо `YOUR_GEMINI_API_KEY`.
+
+> **Важно:** никогда не публикуйте файл `.env` и сам ключ на GitHub — он уже исключён из индексации через `.gitignore`.
 
 ### 3. Запуск
 
@@ -143,30 +171,6 @@ blender --python blender_model_script.py
 После первой генерации вы можете дорабатывать сцену уточнениями вроде:
 - *«Сделай корпус матового графитового цвета и добавь фаски 3 мм на все ребра»*
 - *«Добавь защитную рамку над задними колесами и замедли анимацию в два раза»*
-
----
-
-## Галерея референсов
-
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="./assets/ref-1.png" alt="Референс 1" width="100%" />
-      <br />
-      <sub><b>Референс 1</b> — Гироскутер</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="./assets/ref-2.png" alt="Референс 2" width="100%" />
-      <br />
-      <sub><b>Референс 2</b> — Турбина</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="./assets/ref-3.png" alt="Референс 3" width="100%" />
-      <br />
-      <sub><b>Референс 3</b> — Купол дрона</sub>
-    </td>
-  </tr>
-</table>
 
 ---
 
