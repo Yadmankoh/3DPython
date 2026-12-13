@@ -241,3 +241,17 @@ data: {"done":true}
 | `npm run build` | Сборка клиентского бандла в директорию `dist/` |
 | `npm start` | Запуск production-сервера с раздачей статики из `dist/` |
 | `npm run lint` | Проверка типов TypeScript (`tsc --noEmit`) |
+
+## Поддержать проект
+
+<div align="center">
+
+Если проект оказался полезным и помог ускорить работу в Blender — вы можете поддержать автора на **Boosty**:
+
+<a href="https://boosty.to/yadmankoh">
+  <img src="https://img.shields.io/badge/Поддержать_на-Boosty-F15F2C?style=for-the-badge&logo=boosty&logoColor=white" alt="Поддержать на Boosty" />
+</a>
+
+[`boosty.to/yadmankoh`](https://boosty.to/yadmankoh)
+
+</div>
