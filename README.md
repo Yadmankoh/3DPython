@@ -146,6 +146,30 @@ blender --python blender_model_script.py
 
 ---
 
+## Галерея референсов
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/ref-1.png" alt="Референс 1" width="100%" />
+      <br />
+      <sub><b>Референс 1</b> — Гироскутер</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ref-2.png" alt="Референс 2" width="100%" />
+      <br />
+      <sub><b>Референс 2</b> — Турбина</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/ref-3.png" alt="Референс 3" width="100%" />
+      <br />
+      <sub><b>Референс 3</b> — Манипулятор</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Серверный API
 
 ### `POST /api/blender-chat`
