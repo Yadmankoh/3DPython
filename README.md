@@ -57,6 +57,16 @@ blender-python-chatbot/
 - **Blender** версии `3.6 LTS`, `4.x` или `5.0+` (для запуска сгенерированных скриптов)
 - Ключ **`GEMINI_API_KEY`**
 
+#### Как получить `GEMINI_API_KEY` (бесплатно за 1 минуту)
+
+1. Перейдите в консоль ключей Google AI Studio: [`https://aistudio.google.com/apikey`](https://aistudio.google.com/apikey) и войдите в Google-аккаунт.
+2. Нажмите кнопку **«Create API key»** (Создать ключ API).
+3. Выберите существующий проект Google Cloud или нажмите **«Create API key in new project»** для автоматического создания нового проекта.
+4. Скопируйте сгенерированный ключ (начинается с `AIza...`) и вставьте его в `.env` вместо `YOUR_GEMINI_API_KEY`.
+
+> **Важно:** никогда не публикуйте файл `.env` и сам ключ на GitHub — он уже исключён из индексации через `.gitignore`.
+
+
 ### 2. Установка и настройка
 
 ```bash
