@@ -18,24 +18,23 @@
 
 ## Галерея референсов
 
-> Положите свои скриншоты или рендеры из Blender в папку `assets/` с именами `ref-1.png`, `ref-2.png`, `ref-3.png` (или перетащите изображения прямо в редактор `README.md` на GitHub и замените ссылки `src`).
 
 <table>
   <tr>
     <td align="center" width="33%">
       <img src="./assets/ref-1.png" alt="Референс 1" width="100%" />
       <br />
-      <sub><b>Референс 1</b> — описание модели / сцены</sub>
+      <sub><b>Референс 1</b> — Гироскутер</sub>
     </td>
     <td align="center" width="33%">
       <img src="./assets/ref-2.png" alt="Референс 2" width="100%" />
       <br />
-      <sub><b>Референс 2</b> — материалы и освещение</sub>
+      <sub><b>Референс 2</b> — Турбина</sub>
     </td>
     <td align="center" width="33%">
       <img src="./assets/ref-3.png" alt="Референс 3" width="100%" />
       <br />
-      <sub><b>Референс 3</b> — финальный рендер в Blender</sub>
+      <sub><b>Референс 3</b> — Купол для дрона</sub>
     </td>
   </tr>
 </table>
