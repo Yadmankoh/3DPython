@@ -1,6 +1,6 @@
 <div align="center">
 
-# Blender Script Studio
+# 3DPython
 
 **Чат-бот для генерации самодостаточных Python-скриптов 3D-моделей в Blender**
 
@@ -57,7 +57,7 @@ blender-python-chatbot/
 - **Blender** версии `3.6 LTS`, `4.x` или `5.0+` (для запуска сгенерированных скриптов)
 - Ключ **`GEMINI_API_KEY`**
 
-#### Как получить `GEMINI_API_KEY` (бесплатно за 1 минуту)
+#### Как получить `GEMINI_API_KEY` 
 
 1. Перейдите в консоль ключей Google AI Studio: [`https://aistudio.google.com/apikey`](https://aistudio.google.com/apikey) и войдите в Google-аккаунт.
 2. Нажмите кнопку **«Create API key»** (Создать ключ API).
